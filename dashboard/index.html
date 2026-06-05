@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Data Center Cooling Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script type="importmap">
+  {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="stars" aria-hidden="true"></div>
+  <div class="reconnect-banner" id="reconnectBanner">Reconnecting to simulation…</div>
+  <div class="safe-banner" id="safeBanner">⚠ SAFE MODE — Agent paused, fixed cooling active</div>
+  <div class="emergency-overlay" id="emergencyOverlay">
+    <div class="emergency-icon">⚠</div>
+    <h1>EMERGENCY SHUTDOWN</h1>
+    <p id="shutdownReason"></p>
+    <p id="shutdownDetails"></p>
+    <button class="btn-resume-big" id="btnResumeOverlay">RESUME SYSTEM</button>
+  </div>
+
+  <div class="shell">
+    <aside class="sidebar glass">
+      <div class="logo"><div class="logo-ic">⬡</div><div><h1>CoolAI</h1><span>RL Controller</span></div></div>
+      <nav class="nav">
+        <a href="#" class="nav-link active" data-view="overview">Overview</a>
+        <a href="#" class="nav-link" data-view="racks">Server Racks</a>
+        <a href="#" class="nav-link" data-view="zones">Zone Control</a>
+        <a href="#" class="nav-link" data-view="analytics">Analytics</a>
+        <a href="#" class="nav-link" data-view="predictions">Predictions</a>
+        <a href="#" class="nav-link" data-view="energy">Energy Usage</a>
+        <a href="#" class="nav-link" data-view="alerts">Alerts <span class="badge" id="navBadge">0</span></a>
+        <a href="#" class="nav-link" data-view="settings">Settings</a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="status-pill optimal" id="statusPill">OPTIMAL</div>
+        <p class="rl-status"><span class="dot pulse" id="agentDot"></span> RL Agent: <strong id="agentStatusText">Active</strong></p>
+        <div class="sidebar-btns">
+          <button class="btn btn-start" id="btnStart">▶ Start</button>
+          <button class="btn btn-stop" id="btnStop">■ Stop</button>
+          <button class="btn btn-safe" id="btnSafe">Safe Mode</button>
+          <button class="btn btn-emergency" id="btnEmergency">Emergency</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar glass">
+        <h2>AI Data Center Cooling Dashboard <span class="live">● LIVE</span></h2>
+        <div class="topbar-right">
+          <div class="bell-wrap" id="bellWrap">
+            <button class="icon-btn" id="bellBtn">🔔<span class="bell-badge" id="bellBadge">0</span></button>
+            <div class="notif-panel" id="notifPanel">
+              <div class="notif-head"><span>Notifications</span><button id="markRead">Mark all read</button></div>
+              <div class="notif-list" id="notifList"></div>
+            </div>
+          </div>
+          <span class="clock" id="clock">00:00:00</span>
+          <span class="admin-chip">👤 Admin</span>
+        </div>
+      </header>
+
+      <!-- OVERVIEW -->
+      <section class="view active" id="view-overview" data-view="overview">
+        <div class="grid-kpi">
+          <div class="kpi glass" data-kpi="temp"><h4>Avg Temp</h4><div class="kpi-val" id="kpiTemp">--°C</div><small id="kpiTempSub">Target 24°C</small></div>
+          <div class="kpi glass" data-kpi="energy"><h4>Energy Saved Today</h4><div class="kpi-val" id="kpiEnergySaved">0 kWh</div><small class="trend" id="kpiSavingsPct">0% saved</small></div>
+          <div class="kpi glass" data-kpi="eff"><h4>Cooling Efficiency</h4><div class="kpi-val" id="kpiEff">0%</div><div class="prog"><span id="effBar"></span></div></div>
+          <div class="kpi glass" data-kpi="co2"><h4>CO₂ Saved</h4><div class="kpi-val" id="kpiCo2">0 kg</div><div class="prog cyan"><span id="co2Bar"></span></div></div>
+        </div>
+        <div class="grid-mid">
+          <div class="panel glass rack-panel"><div class="panel-h"><h3>Data Center Layout (Live)</h3><span class="tag">3D Thermal</span></div><div id="rack3dOverview" class="rack3d-box"></div></div>
+          <div class="panel glass"><div class="panel-h"><h3>RL Agent Actions (Now)</h3><span class="reward-badge pos" id="stepReward">+0</span></div><div id="zoneBarsOverview"></div><p class="meta">Decision: <span id="agentDecision">—</span></p></div>
+        </div>
+        <div class="grid-bottom">
+          <div class="panel glass chart-panel"><h3>Temperature Trend</h3><div class="chart-h"><canvas id="chartTempOv"></canvas></div></div>
+          <div class="panel glass chart-panel"><h3>Energy Saved vs Baseline</h3><div class="chart-h"><canvas id="chartEnergyOv"></canvas></div></div>
+          <div class="panel glass chart-panel"><h3>Alerts</h3><div id="alertSummaryOv" class="alert-sum"></div><div id="alertsMini" class="alerts-mini"></div></div>
+          <div class="panel glass chart-panel"><h3>Predictive Cooling</h3><div class="chart-h sm"><canvas id="chartPredOv"></canvas></div><table class="pred-table" id="predTableOv"></table></div>
+        </div>
+        <div class="grid-cards grid-cards-3">
+          <div class="panel glass" id="systemHealthCard"></div>
+          <div class="panel glass" id="quickInsightCard"></div>
+          <div class="panel glass" id="modelCard"></div>
+        </div>
+        <div class="grid-cards">
+          <div class="panel glass" id="agentCard"></div>
+        </div>
+      </section>
+
+      <!-- SERVER RACKS -->
+      <section class="view" id="view-racks" data-view="racks">
+        <div class="racks-layout">
+          <div class="panel glass racks-3d"><div id="rack3dFull" class="rack3d-full"></div></div>
+          <div class="panel glass rack-detail" id="rackDetailPanel"></div>
+        </div>
+      </section>
+
+      <!-- ZONE CONTROL -->
+      <section class="view" id="view-zones" data-view="zones">
+        <div class="grid-zones" id="zoneCardsGrid"></div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="view" id="view-analytics" data-view="analytics">
+        <h2 class="page-title">Performance Intelligence Center</h2>
+        <div class="analytics-kpis" id="anImpactKpis"></div>
+        <div class="grid-analytics">
+          <div class="panel glass chart-panel-fixed"><h3>Energy Saved Over Time</h3><div class="chart-box"><canvas id="chartAnEnergySaved"></canvas></div></div>
+          <div class="panel glass chart-panel-fixed"><h3>Cooling Efficiency Score</h3><div id="anEffGauge" class="eff-gauge-panel"></div><div class="chart-box chart-box-sm"><canvas id="chartAnEffTrend"></canvas></div></div>
+          <div class="panel glass chart-panel-fixed"><h3>Model Learning Performance</h3><div id="anModelMetrics" class="metric-row"></div><div class="chart-box"><canvas id="chartAnModelScatter"></canvas></div></div>
+          <div class="panel glass chart-panel-fixed"><h3>RL Agent Learning Progress</h3><div id="anRlMetrics" class="metric-row"></div><div class="chart-box"><canvas id="chartAnRlReward"></canvas></div></div>
+          <div class="panel glass chart-panel-fixed span-2"><h3>Zone Comparison Heatmap</h3><div class="chart-box"><canvas id="chartAnZoneHeat"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- PREDICTIONS -->
+      <section class="view" id="view-predictions" data-view="predictions">
+        <h2 class="page-title">XGBoost Predictive Intelligence</h2>
+        <div class="panel glass" id="predSummaryCard"></div>
+        <div class="grid-pred-page">
+          <div class="panel glass chart-panel-fixed"><h3>Forecast Temperature (6 steps)</h3><div class="chart-box"><canvas id="chartPredForecast"></canvas></div><table class="pred-table full" id="predTableFull"></table></div>
+          <div class="panel glass chart-panel-fixed"><h3>Risk Forecast</h3><div id="predRiskPanel"></div><div class="chart-box chart-box-sm"><canvas id="chartPredRisk"></canvas></div></div>
+          <div class="panel glass chart-panel-fixed"><h3>Recommended Actions</h3><div id="predActionsPanel"></div></div>
+          <div class="panel glass chart-panel-fixed"><h3>Feature Importance (Top 10)</h3><div class="chart-box"><canvas id="chartFeatImp"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- ENERGY -->
+      <section class="view" id="view-energy" data-view="energy">
+        <div class="grid-energy-page">
+          <div class="panel glass chart-panel-fixed"><h3>Cumulative Energy</h3><div class="card-chart"><canvas id="chartEnCum"></canvas></div></div>
+          <div class="panel glass chart-panel-fixed"><h3>Zone Cooling Mix</h3><div class="card-chart"><canvas id="chartEnDonut"></canvas></div></div>
+          <div class="panel glass co2-meter" id="co2MeterPanel"></div>
+          <div class="panel glass chart-panel-fixed span-2"><h3>RL vs Baseline</h3><div class="card-chart"><canvas id="chartEnCompare"></canvas></div></div>
+        </div>
+      </section>
+
+      <!-- ALERTS -->
+      <section class="view" id="view-alerts" data-view="alerts">
+        <div class="panel glass alerts-page">
+          <div class="alerts-toolbar">
+            <select id="alertFilter"><option value="">All levels</option><option>INFO</option><option>WARNING</option><option>CRITICAL</option><option>EMERGENCY</option></select>
+            <button class="btn" id="btnClearAlerts">Clear All</button>
+            <button class="btn" id="btnExportAlerts">Export CSV</button>
+          </div>
+          <div id="alertsFullList" class="alerts-full"></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings" data-view="settings">
+        <div class="panel glass settings-panel">
+          <h3>System Settings</h3>
+          <label>Simulation interval (s) <input type="range" id="setInterval" min="0.5" max="5" step="0.1" /><span id="setIntervalVal">1.5</span></label>
+          <label>Target temp (std) <input type="number" id="setTarget" step="0.01" /></label>
+          <label>Warning threshold <input type="number" id="setWarn" step="0.1" /></label>
+          <label><input type="checkbox" id="setEmailOn" /> Email alerts</label>
+          <label>Email <input type="email" id="setEmail" /></label>
+          <button class="btn btn-start" id="btnSaveSettings">Save Settings</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.socket.io/4.7.4/socket.io.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
