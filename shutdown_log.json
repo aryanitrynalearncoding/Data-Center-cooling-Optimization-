@@ -1,7 +1,7 @@
 {
-  "time": "2026-06-05T08:24:24.219089Z",
-  "timestamp": "2026-06-05T08:24:24.219089Z",
-  "temperature": -0.02255467139184475,
-  "temperature_c": 23.887226643040776,
+  "time": "2026-06-11T04:13:08.937982Z",
+  "timestamp": "2026-06-11T04:13:08.937982Z",
+  "temperature": -0.010413013398647308,
+  "temperature_c": 23.947934933006763,
   "reason": "Operator initiated emergency shutdown"
 }

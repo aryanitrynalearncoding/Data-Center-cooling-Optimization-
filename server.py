@@ -10,7 +10,8 @@ from simulation.runner import SimulationRunner
 
 app = Flask(__name__, static_folder="dashboard")
 CORS(app)
-socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet")
+socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet", 
+                     ping_timeout=10, ping_interval=5)
 
 runner = None
 
@@ -185,4 +186,5 @@ if __name__ == "__main__":
     if runner.start():
         print("Simulation started (RL agent active).")
     print("Starting at http://localhost:5000")
-    socketio.run(app, host="0.0.0.0", port=5000, debug=False)
+    socketio.run(app, host="0.0.0.0", port=5000, debug=False, 
+                 allow_unsafe_werkzeug=True)
