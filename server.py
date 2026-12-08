@@ -7,6 +7,7 @@ from flask_socketio import SocketIO
 
 from config import CO2_KG_PER_KWH, DATA_PATH, ENERGY_SCALE, MODEL_DIR, PREDICTION_BAND_STD
 from simulation.runner import SimulationRunner
+from database import init_db, log_event
 
 app = Flask(__name__, static_folder="dashboard")
 CORS(app)
@@ -181,6 +182,7 @@ def dashboard_static(filename):
 
 
 if __name__ == "__main__":
+    init_db()
     _validate_assets()
     _init_runner()
     if runner.start():
